@@ -1,0 +1,77 @@
+name: Release
+
+# Ao enviar uma tag v*, compila o plugin, gera o zip, cria o Release no GitHub e imprime o manifest.json
+# pronto para o PR no registro (jarvis-plugins). Ex.: git tag v1.0.0 && git push origin v1.0.0
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write   # criar o Release e anexar o zip
+
+env:
+  PLUGIN_ID: StandardPlugins
+  SDK_VERSION: 1
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publicar
+        run: dotnet publish -c Release -o out
+
+      - name: Conferir que o SDK não foi junto
+        run: |
+          if [ -f out/PluginLibrary.dll ]; then
+            echo "::error::PluginLibrary.dll está na saída. Falta ExcludeAssets=\"runtime\" no PackageReference."; exit 1
+          fi
+          [ -f "out/${PLUGIN_ID}.dll" ] || { echo "::error::${PLUGIN_ID}.dll não foi gerado"; exit 1; }
+
+      - name: Gerar o zip (dll na raiz, sem pdb)
+        run: |
+          cd out
+          zip -r -X "../${PLUGIN_ID}.zip" . -x '*.pdb'
+          cd ..
+          unzip -Z1 "${PLUGIN_ID}.zip"
+          unzip -Z1 "${PLUGIN_ID}.zip" | grep -qx "${PLUGIN_ID}.dll"
+
+      - name: Calcular hash e montar o manifest.json
+        id: manifest
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          sha="$(sha256sum "${PLUGIN_ID}.zip" | cut -d' ' -f1)"
+          repo="${GITHUB_REPOSITORY}"
+          jq -n \
+            --arg id "$PLUGIN_ID" \
+            --arg name "Standard" \
+            --arg version "$version" \
+            --arg author "${GITHUB_REPOSITORY_OWNER}" \
+            --arg description "Comandos básicos: espaço em disco, informações do sistema, data e hora e rede." \
+            --argjson sdk "$SDK_VERSION" \
+            --arg repo "$repo" \
+            --arg url "https://github.com/${repo}/releases/download/${GITHUB_REF_NAME}/${PLUGIN_ID}.zip" \
+            --arg sha "$sha" \
+            '{id:$id,name:$name,version:$version,author:$author,description:$description,sdkVersion:$sdk,repo:$repo,url:$url,sha256:$sha}' \
+            > manifest.json
+          cat manifest.json
+          {
+            echo "## manifest.json para o registro"
+            echo "Salve como \`plugins/${PLUGIN_ID}/manifest.json\` no repositório jarvis-plugins:"
+            echo '```json'
+            cat manifest.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Criar o Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "${PLUGIN_ID}.zip" manifest.json \
+            --title "$GITHUB_REF_NAME" --generate-notes
+            
