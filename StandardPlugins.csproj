@@ -4,7 +4,7 @@
 		<TargetFramework>net10.0</TargetFramework>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
-		<AssemblyName>StandardPlugins</AssemblyName>
+		<AssemblyName>standard</AssemblyName>
 		<RootNamespace>StandardPlugins</RootNamespace>
 	</PropertyGroup>
 

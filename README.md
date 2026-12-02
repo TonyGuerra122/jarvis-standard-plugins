@@ -24,7 +24,7 @@ Todos são somente leitura e não pedem confirmação.
 dotnet publish -c Release -o out
 ```
 
-A saída deve conter `StandardPlugins.dll` na raiz. O `PluginLibrary.dll` não vai junto: ele é fornecido pelo Jarvis (`ExcludeAssets="runtime"`).
+A saída deve conter `standard.dll` na raiz. O `PluginLibrary.dll` não vai junto: ele é fornecido pelo Jarvis (`ExcludeAssets="runtime"`).
 
 ## Publicar uma versão
 
@@ -35,7 +35,7 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-Ele compila, gera `StandardPlugins.zip`, cria o Release no GitHub e imprime o `manifest.json`, que deve ser enviado por PR ao registro `jarvis-plugins` em `plugins/StandardPlugins/manifest.json`.
+Ele compila, gera `standard.zip`, cria o Release no GitHub e imprime o `manifest.json`, que deve ser enviado por PR ao registro `jarvis-plugins` em `plugins/standard/manifest.json`.
 
 ## Licença
 

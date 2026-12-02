@@ -10,7 +10,7 @@ permissions:
   contents: write   # criar o Release e anexar o zip
 
 env:
-  PLUGIN_ID: StandardPlugins
+  PLUGIN_ID: standard
   SDK_VERSION: 1
 
 jobs:
